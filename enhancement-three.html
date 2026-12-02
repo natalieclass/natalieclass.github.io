@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Enhancement Three: Databases</title>
+<style>
+  body { font-family: -apple-system, Segoe UI, Roboto, sans-serif;
+         max-width: 760px; margin: 0 auto; padding: 2rem 1rem;
+         line-height: 1.7; color: #222; }
+  h1 { margin-bottom: 0.25rem; }
+  .sub { color: #666; margin-top: 0; }
+  h2 { margin-top: 2.5rem; border-bottom: 1px solid #eee; padding-bottom: 0.3rem; }
+  .links a { display: inline-block; margin-right: 1rem; }
+  figure { margin: 1.5rem 0; }
+  figure img { width: 100%; border: 1px solid #ddd; }
+  figcaption { color: #666; font-size: 0.9rem; margin-top: 0.4rem; }
+  .back { margin-top: 3rem; display: block; }
+</style>
+</head>
+<body>
+
+<h1>Enhancement Three: Databases</h1>
+<p class="sub">P.S. Coffee Shop &mdash; schema redesign and order processing</p>
+
+<p class="links">
+  <a href="https://github.com/natalieclass/CS499-PS-Coffee-Shop-Enhanced/tree/enhancement-three-databases">View the enhanced code</a>
+  <a href="https://github.com/natalieclass/CS499-PS-Coffee-Shop-Enhanced/compare/enhancement-two-algorithms...enhancement-three-databases">See what changed</a>
+</p>
+
+<h2>The schema, before and after</h2>
+
+<figure>
+  <img src="https://raw.githubusercontent.com/natalieclass/CS499-PS-Coffee-Shop-Enhanced/enhancement-three-databases/PScoffeeShop/PScoffeeShopEERDiagram_Original.png" alt="Original database schema, showing the Customer table with no relationships">
+  <figcaption>Before. Milk, Merchandise and CartLineItem are three attempts at the same idea, and the Customer table has no relationships at all.</figcaption>
+</figure>
+
+<figure>
+  <img src="https://raw.githubusercontent.com/natalieclass/CS499-PS-Coffee-Shop-Enhanced/enhancement-three-databases/PScoffeeShop/PScoffeeShopEERDiagram_Enhanced.png" alt="Redesigned schema with Product, CustomerOrder and OrderItem tables">
+  <figcaption>After. One Product table with a category, and an order path from Customer through CustomerOrder and OrderItem to Product.</figcaption>
+</figure>
+
+<h2>Narrative</h2>
+
+
+<p>This artifact is the database portion of my coffee shop website, which I built for my capstone project at Brookdale Community College in 2022. It is the mydb schema with the four SQL scripts that build the tables, load the data, create the reporting views, and set up the database user, plus the server files that read from and write to it. The database records the customers, products, and orders those customers place. </p>
+<p>I included this artifact because the database had logical errors and relationships that needed updating. Some tables weren't being used at all, like Milk and Merchandise, which were meant for employees ordering stock from suppliers, and there was no distinction between an employee ordering and a customer ordering. The bigger problem showed up in the diagram: the Customer table had no relationships at all. There was no way to record that a person bought anything, because the checkout button only displayed an alert and nothing was stored. What shows my skills is the redesign. Milk, Merchandise, and CartLineItem were consolidated into one Product table with a category. Then I added the CustomerOrder and OrderItem tables the schema was missing, corrected the keys and column types, and added indexes on the columns the application searches and joins on. Order placement now runs inside a transaction, so an order and its line items either all save or all roll back, and a failure can't leave half an order behind. The server looks up prices in the database instead of trusting what the browser sends. The application connects through an account that can only do what the code needs rather than as root. I also wrote reporting views that answer questions the original database couldn't, like revenue by category and which products sell best. </p>
+<p>I planned to meet outcomes three, four and five with this enhancement, and all three are covered. Outcome three is the design trade-offs, since I used surrogate keys instead of natural ones, kept retired products with an isActive flag rather than deleting them so order history survives, and gave OrderItem its own price column so a later price change doesn't rewrite what someone already paid. Outcome four is the transactions, the views, the indexes and the aggregate queries. Outcome five is the parameterized queries, the limited-privilege database account, and the server looking prices up instead of trusting what the browser sends. I have one update to my plan. I had planned a query for which suppliers the shop spends the most with, but that needs purchase order history the application never recorded, so I wrote revenue by supplier from customer orders instead. I also considered dropping the Employee, Pay and EmployeeOrder tables, since no page on the site uses them, but I kept them and corrected their keys and types along with everything else, because removing tables isn't an enhancement. </p>
+<p>The first challenge was that MySQL Workbench 26 has no reverse engineering feature, so I couldn't open my own 2022 diagram or generate a new one, and I used dbdiagram.io instead. Running the before diagram turned out to be more useful than I expected, because it showed problems I hadn't written down. The Customer table had no lines coming out of it at all. Merchandise and Milk each had a SKU and a price but no product name. Pay was keyed on the pay type and had no column for the amount paid. Seeing it drawn out made the redesign obvious in a way that reading through the SQL hadn't. </p>
+<p>The part I had to be most careful with was the transaction. Every statement has to run on the same connection, so the code checks one out of the pool instead of using the pool directly, otherwise the transaction looks correct and does nothing at all. I didn't want to assume it worked, so I added an error on purpose after the line items were inserted and confirmed that neither table had been changed. A smaller thing I learned is that mysql2 returns DECIMAL columns as strings, so the price has to be converted to a number before any arithmetic, which caught me when I wrote the code that turns the unit price into cents. I also found a leftover from my first enhancement, where the old wildcard CORS line was still sitting above the restricted one I had replaced it with. The thing I couldn't fix is that the application still identifies the signed-in customer from localStorage, which anyone can edit in their browser. Prices and totals are safe now because the server calculates them, but identity isn't, and closing that gap means session management, which is authentication work rather than database work. </p>
+
+<a class="back" href="index.html">&larr; Back to ePortfolio</a>
+
+</body>
+</html>
+  
